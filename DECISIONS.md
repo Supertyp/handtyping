@@ -28,3 +28,18 @@ Implementation decisions that matter: ones that would break a test if changed, s
 - **Context:** TrueType glyphs can carry hinting instructions that improve rendering at small sizes, mainly on Windows. Copies are rebuilt from the outline, which drops them. The optional `hdmx` and `LTSH` tables hold one entry per glyph and would no longer match the glyph count.
 - **Decision:** Copies get no hinting instructions. `hdmx` and `LTSH` are removed from the output font if present. Original glyphs keep their hinting.
 - **Consequences:** At small sizes on Windows, encoded text may render slightly differently from the same text in original characters: a little blurrier or less crisp. Renderers recompute what the dropped tables held, so removing them has no visible effect.
+
+## 5. Output font naming
+- **Context:** SPEC item 14 / AC-17: the output font is the original's name with a suffix. Several name entries exist (family, full name, PostScript name, unique ID, typographic family).
+- **Decision:** The suffix is ` HT`. It is appended to the family, full name, unique ID, typographic family and WWS family, so "Testfont" becomes "Testfont HT" and "Testfont Regular" becomes "Testfont Regular HT". The PostScript name can't contain spaces, so `HT` goes before the style part: "Testfont-Regular" becomes "TestfontHT-Regular", shortened to 63 characters if needed.
+- **Consequences:** The output installs alongside the original without clashing. The full name reads "… Regular HT" rather than the more usual "… HT Regular", because the spec says the original's name followed by a suffix.
+
+## 6. How the character map is rebuilt
+- **Context:** Copies need entries in the font's character map. The usual format (4) covers only the Basic Multilingual Plane. Copies in Supplementary PUA-A need format 12.
+- **Decision:** The Unicode character maps are rebuilt: format 4 for BMP characters always, and format 12 for everything when any copy lies beyond the BMP. Variation-sequence and non-Unicode subtables are kept unchanged. The font's Unicode-range flags are recalculated so they include the PUA.
+- **Consequences:** Software that only reads format 4 (very old software) can't display copies in the supplementary plane. All modern browsers and operating systems read format 12.
+
+## 7. Copies of combining marks don't combine
+- **Context:** Fonts map combining marks (e.g. U+0308 combining diaeresis) like any other character, so they are text units and get copies. A renderer places a real combining mark on the preceding letter. A PUA copy is an ordinary character to the renderer, so it is drawn on its own with the glyph's own width, and the font's mark-positioning rules don't apply to it (as with kerning, SPEC item 7).
+- **Decision:** Combining marks are copied like any other character. Nothing special is done.
+- **Consequences:** For Part 2: text such as "a" + U+0308 encoded character by character would display wrongly. The encoder should first convert text to precomposed form (Unicode NFC, so "ä" is one character) and use the precomposed character's copies. Combinations with no precomposed character can't be encoded faithfully.

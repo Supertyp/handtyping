@@ -85,7 +85,13 @@ feature dlig {
 feature salt {
     sub a by a.alt;
 } salt;
+
+feature kern {
+    pos a f -50;
+} kern;
 """
+
+KERN_A_F = -50
 
 
 def build_main_font() -> TTFont:
@@ -120,7 +126,13 @@ def _build(order, glyphs, metrics, cmap, features) -> TTFont:
     fb.setupGlyf(glyphs)
     fb.setupHorizontalMetrics(metrics)
     fb.setupHorizontalHeader(ascent=800, descent=-200)
-    fb.setupNameTable({"familyName": FAMILY, "styleName": "Regular"})
+    fb.setupNameTable({
+        "familyName": FAMILY,
+        "styleName": "Regular",
+        "fullName": f"{FAMILY} Regular",
+        "psName": f"{FAMILY}-Regular",
+        "uniqueFontIdentifier": f"{FAMILY}-Regular-1.0",
+    })
     fb.setupOS2(sTypoAscender=800, sTypoDescender=-200, usWinAscent=800, usWinDescent=200)
     fb.setupPost()
     if features:
