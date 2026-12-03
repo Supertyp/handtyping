@@ -24,7 +24,7 @@ A later Part 2 will use the font and mapping to encode documents. It is out of s
 4. Glyphs that represent no text (e.g. `.notdef`, stylistic alternates, small caps) are not copied.
 
 ### Making the copies
-5. Each copied glyph gets **20 copies**. Every copy is a real, separate glyph with the same outline and advance width as the original — not another code point pointing at the original glyph.
+5. Each copied glyph gets **20 copies**. Every copy is a real, separate glyph with the same outline and advance width as the original — not another code point pointing at the original glyph. Where the original scales or rotates part of the glyph, the flattened copy's coordinates are rounded to whole font units, so they may differ from the original by less than one font unit.
 6. Copies must not reveal their origin:
    - composite glyphs (e.g. accented letters built from a base letter and a mark) are flattened into plain outlines in the copies, so a copy does not reference any other glyph;
    - copies have meaningless glyph names.
@@ -55,7 +55,7 @@ A later Part 2 will use the font and mapping to encode documents. It is out of s
 - **AC-2** Submitting without ticking the rights box is not possible.
 - **AC-3** For every character in the original font's character map, the mapping lists exactly 20 PUA code points.
 - **AC-4** For every ligature in the original font that stands for a sequence of characters, the mapping lists exactly 20 PUA code points under that character sequence.
-- **AC-5** Every PUA code point in the mapping displays, in the output font, a glyph with the same outline and advance width as the original it was copied from.
+- **AC-5** Every PUA code point in the mapping displays, in the output font, a glyph with the same outline and advance width as the original it was copied from. For originals that scale or rotate a component, each outline point may differ by less than one font unit; all other outlines are identical.
 - **AC-6** Every copy is a distinct glyph: no two mapped PUA code points share a glyph, and no copy is the original glyph.
 - **AC-7** No copy is a composite glyph, and no copy's name contains the original glyph's name.
 - **AC-8** All PUA code points in the mapping are distinct, lie in U+E000–U+F8FF or U+F0000–U+FFFFD, and none was already used by the original font.
