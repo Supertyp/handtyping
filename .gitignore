@@ -3,3 +3,11 @@ __pycache__/
 *.pyc
 .pytest_cache/
 storage/
+
+# Generated fonts and mappings kept locally for Part 2 (mappings are keys)
+test_font/
+
+# Windows metadata created when copying downloaded files into WSL
+*:Zone.Identifier
+*:PG$Secure
+*:Avecto.Zone.Identifier
