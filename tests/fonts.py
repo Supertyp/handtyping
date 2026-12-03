@@ -1,0 +1,142 @@
+"""Builders for small, fully known TrueType test fonts.
+
+Every glyph gets a distinct outline (a rectangle whose size depends on its
+index) so that tests can tell glyphs apart by shape.
+"""
+
+from io import BytesIO
+
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
+
+FAMILY = "Testfont"
+UPM = 1000
+
+
+def _rect(width: int, height: int, x: int = 50, y: int = 0) -> Glyph:
+    pen = TTGlyphPen(None)
+    pen.moveTo((x, y))
+    pen.lineTo((x, y + height))
+    pen.lineTo((x + width, y + height))
+    pen.lineTo((x + width, y))
+    pen.closePath()
+    return pen.glyph()
+
+
+def _empty() -> Glyph:
+    return TTGlyphPen(None).glyph()
+
+
+def _composite(*parts: tuple[str, int, int]) -> Glyph:
+    glyph = Glyph()
+    glyph.numberOfContours = -1
+    glyph.components = []
+    for name, dx, dy in parts:
+        comp = GlyphComponent()
+        comp.glyphName = name
+        comp.x, comp.y = dx, dy
+        comp.flags = 0
+        glyph.components.append(comp)
+    return glyph
+
+
+# Characters in the main test font: code point -> glyph name.
+MAIN_CMAP = {
+    0x0020: "space",
+    0x00A0: "space",          # no-break space shares the space glyph
+    0x0061: "a",
+    0x0066: "f",
+    0x0069: "i",
+    0x006C: "l",
+    0x0308: "dieresiscomb",
+    0x00E4: "adieresis",      # composite: a + dieresiscomb
+    0x00DF: "germandbls",
+    0xE000: "uniE000",        # code point already in the PUA
+}
+
+# Ligatures in the main test font: glyph name -> text it stands for.
+MAIN_LIGATURES = {
+    "f_i": "fi",
+    "f_l": "fl",
+    "f_f_i": "ffi",
+    "l_l": "ll",              # discretionary ligature (dlig)
+}
+
+# Glyphs that stand for no text.
+MAIN_NON_TEXT = {".notdef", "a.alt", "a.alt_f"}
+
+MAIN_FEATURES = """
+languagesystem DFLT dflt;
+languagesystem latn dflt;
+
+feature liga {
+    sub f f i by f_f_i;
+    sub f i by f_i;
+    sub f l by f_l;
+    sub a.alt f by a.alt_f;
+} liga;
+
+feature dlig {
+    sub l l by l_l;
+} dlig;
+
+feature salt {
+    sub a by a.alt;
+} salt;
+"""
+
+
+def build_main_font() -> TTFont:
+    """A small font with umlauts, composites, ligatures and edge cases."""
+    order = [
+        ".notdef", "space", "a", "f", "i", "l", "dieresiscomb", "adieresis",
+        "germandbls", "uniE000", "f_i", "f_l", "f_f_i", "l_l", "a.alt", "a.alt_f",
+    ]
+    glyphs = {}
+    for idx, name in enumerate(order):
+        glyphs[name] = _rect(100 + 10 * idx, 200 + 20 * idx)
+    glyphs["space"] = _empty()
+    glyphs["adieresis"] = _composite(("a", 0, 0), ("dieresiscomb", 30, 500))
+    metrics = {name: (600 + 5 * idx, 50) for idx, name in enumerate(order)}
+    metrics["space"] = (250, 0)
+    return _build(order, glyphs, metrics, MAIN_CMAP, MAIN_FEATURES)
+
+
+def build_plain_font(num_chars: int, first_codepoint: int = 0x4E00) -> TTFont:
+    """A font with `num_chars` mapped characters and nothing else."""
+    order = [".notdef"] + [f"g{i}" for i in range(num_chars)]
+    glyphs = {name: _rect(100 + i % 50, 200 + i % 70) for i, name in enumerate(order)}
+    metrics = {name: (600, 50) for name in order}
+    cmap = {first_codepoint + i: f"g{i}" for i in range(num_chars)}
+    return _build(order, glyphs, metrics, cmap, None)
+
+
+def _build(order, glyphs, metrics, cmap, features) -> TTFont:
+    fb = FontBuilder(UPM, isTTF=True)
+    fb.setupGlyphOrder(order)
+    fb.setupCharacterMap(cmap)
+    fb.setupGlyf(glyphs)
+    fb.setupHorizontalMetrics(metrics)
+    fb.setupHorizontalHeader(ascent=800, descent=-200)
+    fb.setupNameTable({"familyName": FAMILY, "styleName": "Regular"})
+    fb.setupOS2(sTypoAscender=800, sTypoDescender=-200, usWinAscent=800, usWinDescent=200)
+    fb.setupPost()
+    if features:
+        fb.addOpenTypeFeatures(features)
+    return reload(fb.font)
+
+
+def reload(font: TTFont) -> TTFont:
+    """Round-trip through bytes, as a real uploaded file would be."""
+    buf = BytesIO()
+    font.save(buf)
+    buf.seek(0)
+    return TTFont(buf)
+
+
+def to_bytes(font: TTFont) -> bytes:
+    buf = BytesIO()
+    font.save(buf)
+    return buf.getvalue()
