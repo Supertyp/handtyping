@@ -78,6 +78,13 @@ def build_font(font_bytes: bytes, rng: random.Random | None = None) -> BuildResu
     original_name = font["name"].getBestFamilyName()
     _rename(font)
 
+    # Keep every original glyph's stored bounding box exactly as it was:
+    # renderers position glyphs by it, and some fonts store boxes that don't
+    # match the outline exactly. Font-wide totals are recalculated here.
+    font.recalcBBoxes = False
+    font["maxp"].recalc(font)
+    font["hhea"].recalc(font)
+
     out = BytesIO()
     font.save(out)
     return BuildResult(

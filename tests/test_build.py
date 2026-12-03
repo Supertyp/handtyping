@@ -130,3 +130,30 @@ def test_large_font_uses_supplementary_pua_and_still_works(tmp_path):
 def test_two_builds_differ():
     original_bytes = to_bytes(build_main_font())
     assert build_font(original_bytes).mapping != build_font(original_bytes).mapping
+
+
+def test_glyphs_keep_position_when_stored_box_is_off():
+    """Some real fonts store a glyph box that is off by a unit; renderers
+    position glyphs by the stored box, so neither the original nor its copies
+    may move. (Found with DejaVu Sans Mono Oblique.)"""
+    from tests.fonts import build_stale_bbox_font
+
+    original_bytes = to_bytes_no_recalc(build_stale_bbox_font())
+    original = TTFont(BytesIO(original_bytes))
+    assert original["glyf"]["a"].xMin == 49  # real leftmost point is at 50
+    result = build_font(original_bytes)
+    out = TTFont(BytesIO(result.font_bytes))
+    cmap = out.getBestCmap()
+    for glyph, text in [("a", "a"), ("f", "f")]:
+        gid = original.getGlyphID(glyph)
+        expected = outline_by_gid(original, gid)
+        assert outline_by_gid(out, gid) == expected
+        for cp in result.mapping[text]:
+            assert outline_by_gid(out, out.getGlyphID(cmap[cp])) == expected
+
+
+def to_bytes_no_recalc(font):
+    font.recalcBBoxes = False
+    buf = BytesIO()
+    font.save(buf)
+    return buf.getvalue()

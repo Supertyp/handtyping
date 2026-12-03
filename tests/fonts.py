@@ -204,3 +204,25 @@ def build_variable_bytes() -> bytes:
 def build_empty_cmap_bytes() -> bytes:
     """A valid TrueType font that maps no characters at all."""
     return to_bytes(build_plain_font(0))
+
+
+def build_stale_bbox_font() -> TTFont:
+    """Main font, but glyph 'a' stores a bounding box 1 unit left of its real one,
+    and glyph 'f' has a side bearing that doesn't match its stored box.
+
+    Real fonts do this (e.g. DejaVu Sans Mono Oblique). Renderers position the
+    glyph using the stored box, so copies must keep the same relationship.
+    """
+    font = build_main_font()
+    font["glyf"]["a"].xMin -= 1
+    advance, _ = font["hmtx"]["a"]
+    font["hmtx"]["a"] = (advance, font["glyf"]["a"].xMin)
+    # 'f': side bearing differs from the stored box edge, which shifts the
+    # glyph when drawn. Also seen in DejaVu Sans Mono Oblique.
+    advance, lsb = font["hmtx"]["f"]
+    font["hmtx"]["f"] = (advance, lsb + 7)
+    font.recalcBBoxes = False
+    buf = BytesIO()
+    font.save(buf)
+    buf.seek(0)
+    return TTFont(buf)
