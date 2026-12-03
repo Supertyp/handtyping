@@ -48,3 +48,13 @@ Implementation decisions that matter: ones that would break a test if changed, s
 - **Context:** SPEC item 13: the mapping is JSON, readable by Part 2 and by a person. Part 2 will depend on its exact layout.
 - **Decision:** One UTF-8 JSON object with `format_version` (1), `id`, `created` (UTC, ISO 8601), `font` (`original_name`, `output_name`), `copies_per_unit` (20) and `units`: a list of `{"text": …, "codepoints": ["U+E4A1", …]}`. Characters come first in code point order, then ligatures in text order. Code points use the usual `U+` notation with upper-case hex: four digits in the BMP, five in the supplementary plane. Text is written as real characters ("ä"), not escapes.
 - **Consequences:** Part 2 reads this layout. Changing it later means raising `format_version` and handling both versions. Characters that are invisible or unusual (e.g. no-break space, existing PUA characters) appear as themselves in the file, so they are hard to tell apart by eye.
+
+## 9. How results are stored
+- **Context:** SPEC items 15-16 / AC-13: keep every generated font and mapping with an ID and timestamp, indefinitely and unencrypted. The original upload is not kept.
+- **Decision:** Each result gets a random 32-character hex ID and its own folder, `storage/<id>/`, containing the font, the mapping and a `metadata.json` (ID, UTC creation time, file names, original and output font names). A result is written to a temporary folder and renamed into place only when complete. Files are named after the output font's PostScript name, e.g. `TestfontHT-Regular.ttf` and `TestfontHT-Regular.mapping.json`; the same names are used for downloads. The storage folder is `storage/` in the project and is excluded from git.
+- **Consequences:** A failed or interrupted run never leaves a partial result. Results can be found by ID or by searching the metadata files. Nothing is ever deleted automatically, so storage grows without limit.
+
+## 10. Exactly what is rejected
+- **Context:** SPEC items 17-18 and the non-goals reject invalid and unsupported files. Some cases aren't spelled out.
+- **Decision:** Rejected, each with its own message: files that aren't fonts or are damaged; font collections (.ttc); web fonts (WOFF/WOFF2), even though they could be unpacked; fonts with CFF outlines (most .otf files); variable fonts; fonts that map no characters at all; fonts too large for 20 copies of everything. A font is identified by its contents, not its file extension, so a TrueType font named `.otf` is accepted.
+- **Consequences:** Users with a WOFF font must convert it first. The checks read the whole font up front, so damaged fonts fail with a clear message instead of an error part-way through.

@@ -152,3 +152,55 @@ def to_bytes(font: TTFont) -> bytes:
     buf = BytesIO()
     font.save(buf)
     return buf.getvalue()
+
+
+# --- Unsupported inputs ---------------------------------------------------
+
+def build_otf_bytes() -> bytes:
+    """An OpenType font with CFF outlines (not TrueType)."""
+    from fontTools.pens.t2CharStringPen import T2CharStringPen
+
+    fb = FontBuilder(UPM, isTTF=False)
+    order = [".notdef", "a"]
+    fb.setupGlyphOrder(order)
+    fb.setupCharacterMap({0x61: "a"})
+    charstrings = {}
+    for name in order:
+        pen = T2CharStringPen(600, None)
+        pen.moveTo((50, 0)); pen.lineTo((50, 500)); pen.lineTo((400, 500)); pen.closePath()
+        charstrings[name] = pen.getCharString()
+    fb.setupCFF("Testfont-Regular", {"FullName": "Testfont Regular"}, charstrings, {})
+    fb.setupHorizontalMetrics({n: (600, 50) for n in order})
+    fb.setupHorizontalHeader(ascent=800, descent=-200)
+    fb.setupNameTable({"familyName": FAMILY, "styleName": "Regular"})
+    fb.setupOS2()
+    fb.setupPost()
+    return to_bytes(fb.font)
+
+
+def build_woff_bytes() -> bytes:
+    font = build_main_font()
+    font.flavor = "woff"
+    return to_bytes(font)
+
+
+def build_ttc_bytes() -> bytes:
+    from fontTools.ttLib import TTCollection
+
+    collection = TTCollection()
+    collection.fonts = [build_main_font(), build_main_font()]
+    buf = BytesIO()
+    collection.save(buf)
+    return buf.getvalue()
+
+
+def build_variable_bytes() -> bytes:
+    font = build_main_font()
+    fb = FontBuilder(font=font)
+    fb.setupFvar([("wght", 100, 400, 900, "Weight")], [])
+    return to_bytes(fb.font)
+
+
+def build_empty_cmap_bytes() -> bytes:
+    """A valid TrueType font that maps no characters at all."""
+    return to_bytes(build_plain_font(0))

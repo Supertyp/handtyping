@@ -9,6 +9,7 @@ from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
 from handtyping.analysis import find_text_units
 from handtyping.copies import make_copies
+from handtyping.errors import FontRejected
 from handtyping.placement import assign_codepoints, check_capacity
 
 NAME_SUFFIX = " HT"
@@ -27,13 +28,43 @@ class BuildResult:
     mapping: dict[str, list[int]]  # text -> its PUA code points
     original_name: str
     output_name: str
+    postscript_name: str  # of the output font; used for file names
+
+
+def load_font(font_bytes: bytes) -> TTFont:
+    """Open an uploaded file, or raise FontRejected saying why it can't be used."""
+    if font_bytes[:4] == b"ttcf":
+        raise FontRejected(
+            "This file is a font collection (.ttc). Please upload a single TrueType font (.ttf)."
+        )
+    try:
+        font = TTFont(BytesIO(font_bytes))
+        font.ensureDecompiled()
+    except Exception:
+        raise FontRejected("This file is not a valid TrueType font (.ttf).") from None
+    if font.flavor is not None:
+        raise FontRejected(
+            "This file is a web font (WOFF/WOFF2). Please upload a TrueType font (.ttf)."
+        )
+    if "CFF " in font or "CFF2" in font:
+        raise FontRejected(
+            "This font has PostScript (CFF) outlines, as most .otf files do. "
+            "Only TrueType fonts (.ttf) are supported."
+        )
+    if "glyf" not in font or "cmap" not in font:
+        raise FontRejected("This file is not a valid TrueType font (.ttf).")
+    if "fvar" in font:
+        raise FontRejected("Variable fonts are not supported. Please upload a static TrueType font.")
+    return font
 
 
 def build_font(font_bytes: bytes, rng: random.Random | None = None) -> BuildResult:
     rng = rng or random.SystemRandom()
-    font = TTFont(BytesIO(font_bytes))
+    font = load_font(font_bytes)
 
     units = find_text_units(font)
+    if not units:
+        raise FontRejected("This font contains no characters, so there is nothing to copy.")
     used = _used_codepoints(font)
     check_capacity(len(font.getGlyphOrder()), len(units), used)
 
@@ -54,6 +85,7 @@ def build_font(font_bytes: bytes, rng: random.Random | None = None) -> BuildResu
         mapping={text: [placed[n] for n in names] for text, names in copies.items()},
         original_name=original_name,
         output_name=font["name"].getBestFamilyName(),
+        postscript_name=font["name"].getDebugName(_POSTSCRIPT_ID) or "",
     )
 
 
