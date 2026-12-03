@@ -54,7 +54,7 @@ A later Part 2 will use the font and mapping to encode documents. It is out of s
 - **AC-1** Uploading a valid TTF with the rights box ticked produces a downloadable font and a downloadable mapping file.
 - **AC-2** Submitting without ticking the rights box is not possible.
 - **AC-3** For every character in the original font's character map, the mapping lists exactly 20 PUA code points.
-- **AC-4** For every ligature in the original font, the mapping lists exactly 20 PUA code points under the character sequence it represents.
+- **AC-4** For every ligature in the original font that stands for a sequence of characters, the mapping lists exactly 20 PUA code points under that character sequence.
 - **AC-5** Every PUA code point in the mapping displays, in the output font, a glyph with the same outline and advance width as the original it was copied from.
 - **AC-6** Every copy is a distinct glyph: no two mapped PUA code points share a glyph, and no copy is the original glyph.
 - **AC-7** No copy is a composite glyph, and no copy's name contains the original glyph's name.
