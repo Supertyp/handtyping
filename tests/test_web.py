@@ -115,3 +115,14 @@ def test_downloads_only_work_in_the_uploading_session(app, client):
 def test_unknown_downloads_are_not_found(client):
     assert client.get("/download/" + "0" * 32 + "/font").status_code == 404
     assert client.get("/download/nonsense/mapping").status_code == 404
+
+
+def test_downloads_work_with_relative_storage_folder(tmp_path, monkeypatch):
+    """The real server uses the relative folder 'storage' (found in manual use)."""
+    monkeypatch.chdir(tmp_path)
+    app = create_app(storage_root="storage")
+    client = app.test_client()
+    res = upload(client, fonts.to_bytes(fonts.build_main_font()))
+    for link in links(res.get_data(as_text=True)):
+        assert client.get(link).status_code == 200
+    assert len(list((tmp_path / "storage").iterdir())) == 1

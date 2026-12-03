@@ -38,7 +38,10 @@ class StoredResult:
 
 class ResultStore:
     def __init__(self, root: Path):
-        self.root = Path(root)
+        # Absolute, so a relative folder means "relative to where the server
+        # was started" everywhere (Flask would otherwise resolve file paths
+        # relative to its own package folder).
+        self.root = Path(root).resolve()
 
     def save(self, result: BuildResult) -> StoredResult:
         result_id = uuid.uuid4().hex
