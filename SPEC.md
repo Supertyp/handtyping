@@ -1,4 +1,6 @@
-# SPEC: handtyping — Part 1: PUA glyph duplication
+# SPEC: handtyping
+
+# Part 1: PUA glyph duplication
 
 ## Purpose
 
@@ -85,3 +87,69 @@ A later Part 2 will use the font and mapping to encode documents. It is out of s
 ## Technology
 
 - Python server using fontTools; plain web page for upload and download; runs locally.
+
+---
+
+# Part 2: Writing with a typing signature
+
+## Purpose
+
+Let people write text whose underlying characters record how fast each letter was typed. The text looks normal in the HT font, but each letter is one of its 20 PUA versions, chosen by the time since the previous keystroke. Copying the text keeps the signature; pasting it back into the writing page shows it again. A live graph shows the signature as it is written.
+
+## Users and context
+
+- Same users and local web app as Part 1.
+- For the prototype, the font and mapping are fixed: the files in the `test_font/` folder.
+
+## What the software does
+
+### Landing page
+1. The start page offers two choices: make a font (the Part 1 page) and write (the writing page).
+
+### Writing
+2. The writing page has a text area that displays text in the font from `test_font/`, using the mapping from `test_font/`.
+3. When the user types a character that has a single-character entry in the mapping, the time since the previous keystroke chooses its version: under 0.05 s is version 1, 0.05 s up to 0.10 s is version 2, and so on; 0.95 s and longer is version 20. "Previous keystroke" means the previous key that typed or deleted text; keys that only move the cursor don't count.
+4. The first character typed on the page has no previous keystroke and gets version 20.
+5. Version *n* of a character is the *n*-th code point listed for it in the mapping. The text area stores that code point, so the letter looks normal but carries its version.
+6. Accented letters typed with two keys (e.g. ¨ then a) become one precomposed character (ä) and are timed when the finished letter appears.
+7. Characters with no single-character entry in the mapping (e.g. new line, emoji) are inserted unchanged. Ligatures are never used: each character is encoded on its own.
+8. Holding a key down repeats it; each repeat is timed like a keystroke.
+9. Backspace and Delete remove characters as usual.
+
+### Copy and paste
+10. Copying from the text area copies the encoded text (the PUA code points).
+11. Pasting into the text area: characters that are already encoded with this mapping keep their version; other characters that have an entry in the mapping become version 1; all remaining characters are inserted unchanged.
+
+### Graph
+12. Below the text area, a graph shows the signature of the text currently in the text area: one point per encoded character, in text order, joined into a line like a fever chart.
+13. The horizontal axis is the character's position; the vertical axis is the time band of its version, from 0 s (version 1) at the bottom to 1 s (version 20) at the top, so slower typing draws higher. Faint lines mark the 20 bands.
+14. The graph updates as the text changes: typing adds points, deleting removes them, pasting adds a flat line (outside text) or the pasted signature (encoded text).
+
+### Errors
+15. If the font or mapping in `test_font/` is missing or unreadable, the writing page says so instead of showing the text area.
+
+## Acceptance criteria
+
+- **AC-18** The start page links to the font maker and the writing page, and the font maker works as before from its link.
+- **AC-19** The writing page's text area uses the font from `test_font/`.
+- **AC-20** A character typed *t* seconds after the previous keystroke is stored as its version min(⌊*t* / 0.05⌋ + 1, 20) code point from the mapping. Checked at least at 0, 0.049, 0.05, 0.5, 0.95, 0.999 and 5 seconds.
+- **AC-21** The first character typed on the page gets version 20.
+- **AC-22** Text typed in the text area displays the same as the same text in the original letters of the font.
+- **AC-23** A letter typed with a dead key (¨ then a) is stored as one encoded "ä".
+- **AC-24** Characters without a single-character mapping entry are stored unchanged and have no graph point; typing "fi" never produces the fi ligature's code points.
+- **AC-25** Backspace and Delete remove characters and their graph points.
+- **AC-26** Pasting outside text encodes every mapped character as version 1, drawing a flat line at the bottom of the graph.
+- **AC-27** Copying encoded text from the text area and pasting it back keeps every character's version: the pasted part of the graph matches the original.
+- **AC-28** The graph has one point per encoded character in text order, is higher for slower typing, shows the 20 bands, and updates after every change.
+- **AC-29** If the `test_font/` files are missing, the writing page shows a clear message.
+
+## Non-goals
+
+- Choosing a different font or mapping (fixed to `test_font/` for the prototype).
+- Ligatures.
+- Reading signatures anywhere except by pasting into the writing page.
+- Saving, loading or exporting documents, other than copying the text.
+- Converting encoded text back to plain text.
+- Undo and redo (they may not work reliably in the text area).
+- Input methods for scripts that compose many keystrokes into one character (e.g. Chinese, Japanese), and touch-screen keyboards.
+- Protecting the mapping: the writing page sends it to the browser.
