@@ -69,3 +69,28 @@ def decode(write_dir):
 
     _decode.reverse = reverse
     return _decode
+
+
+@pytest.fixture(scope="session")
+def real_live_server(tmp_path_factory):
+    """The app serving an HT font built from the real DejaVu Sans Mono Oblique
+    (the same base font as the prototype's test_font/)."""
+    import threading
+
+    from werkzeug.serving import make_server
+
+    from handtyping.web import create_app
+
+    folder = tmp_path_factory.mktemp("realwrite") / "test_font"
+    folder.mkdir()
+    source = Path(__file__).parent / "data" / "DejaVuSansMono-Oblique.ttf"
+    result = build_font(source.read_bytes())
+    (folder / "DejaVuSansMonoHT-Oblique.ttf").write_bytes(result.font_bytes)
+    (folder / "DejaVuSansMonoHT-Oblique.mapping.json").write_text(
+        mapping_json(result, "test", datetime.now(timezone.utc)), encoding="utf-8"
+    )
+    app = create_app(storage_root=tmp_path_factory.mktemp("storage2"), write_dir=folder)
+    server = make_server("127.0.0.1", 0, app, threaded=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
