@@ -36,3 +36,16 @@ main.wide { max-width: 56rem; }
 .graph .axis { fill: var(--muted); font-size: 11px; }
 .graph .curve { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
 .graph .point { fill: var(--accent); }
+.tiles-section h2 { font-size: 1.1rem; margin: 1.5rem 0 .25rem; }
+.tiles-section .hint { color: var(--muted); font-size: .9rem; margin: 0 0 .75rem; }
+.tiles { display: flex; flex-wrap: wrap; gap: .75rem; }
+.tile { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .5rem .2rem; }
+.tile figcaption { font-size: .9rem; margin-bottom: .2rem; }
+.tile .tile-word { font-weight: 600; }
+.tile .tile-count { color: var(--muted); }
+.tile svg { display: block; }
+.tile .tile-band { stroke: var(--line); stroke-width: 1; }
+.tile .tile-band[data-major] { stroke: var(--muted); stroke-opacity: .5; }
+.tile .occurrence { fill: none; stroke: var(--accent); stroke-width: 1; stroke-opacity: .35; }
+.tile .average { fill: none; stroke: var(--fg); stroke-width: 2.25; stroke-linejoin: round; }
+.tile .tile-letter { fill: var(--muted); font-size: 11px; }

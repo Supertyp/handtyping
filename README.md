@@ -3,7 +3,7 @@
 A prototype in two parts:
 
 - **Make a font (Part 1):** upload a TrueType font and get it back with 20 real copies of every character and ligature at random places in the Unicode Private Use Area (PUA), plus a JSON mapping file that records where each copy is.
-- **Write (Part 2):** type in that font. Each letter is stored as one of its 20 copies, chosen by the time since the previous keystroke (50 ms steps), so the text carries a typing signature. A live graph shows it; copying and pasting the text back keeps it.
+- **Write (Part 2):** type in that font. Each letter is stored as one of its 20 copies, chosen by the time since the previous keystroke (50 ms steps), so the text carries a typing signature. A live graph shows it, and a tile per word overlays every occurrence of that word with its average, showing how you typically type it. Copying and pasting the text back keeps the signature.
 
 - What it must do: [SPEC.md](SPEC.md)
 - Implementation decisions: [DECISIONS.md](DECISIONS.md)
@@ -61,6 +61,8 @@ This takes about 45 seconds and runs everything: Python tests, the JavaScript un
 | `handtyping/web/static/encoder.js` | Typing signature: time → version, encoding typed and pasted text, reading versions back |
 | `handtyping/web/static/write.js` | Writing page: keystrokes, accents, paste, copy |
 | `handtyping/web/static/graph.js` | The signature graph (SVG) |
+| `handtyping/web/static/words.js` | Word tiles: finds finished words, groups them, averages |
+| `handtyping/web/static/tiles.js` | Word tiles: draws a small graph per word |
 | `tests/fonts.py` | Builds the small test fonts in code |
 | `tests/data/` | A real font (DejaVu Sans Mono Oblique, Bitstream Vera licence) for end-to-end tests |
 | `tests/js/` | JavaScript unit tests (Node's built-in test runner) |
@@ -100,3 +102,8 @@ This takes about 45 seconds and runs everything: Python tests, the JavaScript un
 | AC-27 copy and paste keeps the signature | `tests/js/encoder.test.js` ("pasted encoded text…"), `test_write_browser.py::test_copy_and_paste_keeps_the_signature`, `test_write_graph.py::test_pasted_signature_matches_the_original` |
 | AC-28 graph: points in order, slower is higher, bands, live | `tests/js/graph.test.js` (all), `test_write_graph.py::test_graph_follows_typing`, `::test_slower_is_higher`, `::test_graph_shows_the_twenty_bands` |
 | AC-29 missing files give a clear message | `test_write_routes.py::test_missing_folder_shows_message`, `::test_missing_mapping_shows_message`, `::test_unreadable_mapping_shows_message`, `::test_unreadable_font_shows_message`, `::test_two_fonts_show_message` |
+| AC-30 one tile per distinct finished word | `tests/js/words.test.js` ("words are runs of letters…", "apostrophes inside a word…", "digits, punctuation and new lines…"), `test_write_tiles.py::test_repeated_word_gives_one_tile_with_a_curve_per_occurrence`, `::test_words_with_accented_letters_get_tiles` |
+| AC-31 unfinished last word has no tile | `tests/js/words.test.js` ("the word at the end…"), `test_write_tiles.py::test_unfinished_word_has_no_tile_until_a_separator` |
+| AC-32 a curve per occurrence plus the average | `tests/js/words.test.js` ("tiles: one per word…"), `tests/js/tiles.test.js` (all), `test_write_tiles.py::test_repeated_word_gives_one_tile_with_a_curve_per_occurrence` |
+| AC-33 tiles ordered by count, ties by first appearance | `tests/js/words.test.js` ("tiles are ordered by count…"), `test_write_tiles.py::test_tiles_ordered_by_count_then_first_appearance` |
+| AC-34 tiles update after typing, deleting and pasting | `test_write_tiles.py::test_deleting_updates_and_removes_tiles`, `::test_pasted_outside_text_adds_flat_curves`, `::test_pasted_encoded_text_adds_matching_curves` |

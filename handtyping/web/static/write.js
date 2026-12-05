@@ -6,9 +6,12 @@
 
 import { buildIndex, encodeTyped, encodePasted, signature } from "./encoder.js";
 import { drawGraph } from "./graph.js";
+import { drawTiles } from "./tiles.js";
+import { wordTiles } from "./words.js";
 
 const textArea = document.getElementById("text");
 const graph = document.getElementById("graph");
+const tilesBox = document.getElementById("tiles");
 const listeners = [];
 let index = null;
 let lastKeystroke = null; // performance.now() of the previous text-changing keystroke
@@ -29,10 +32,10 @@ function insert(text, start = textArea.selectionStart, end = textArea.selectionE
 
 function changed() {
   const versions = signature(index, textArea.value);
-  for (const fn of listeners) fn(versions);
+  for (const fn of listeners) fn(versions, textArea.value);
 }
 
-/** Called with the list of versions whenever the text changes. */
+/** Called with (versions, text) whenever the text changes. */
 export function onSignature(fn) {
   listeners.push(fn);
 }
@@ -94,6 +97,7 @@ textArea.addEventListener("drop", (event) => {
 });
 
 onSignature((versions) => drawGraph(graph, versions));
+onSignature((_, text) => drawTiles(tilesBox, wordTiles(index, text)));
 
 async function start() {
   textArea.disabled = true;
