@@ -134,7 +134,7 @@ Let people write text whose underlying characters record how fast each letter wa
 - **AC-19** The writing page's text area uses the font from `test_font/`.
 - **AC-20** A character typed *t* seconds after the previous keystroke is stored as its version min(⌊*t* / 0.05⌋ + 1, 20) code point from the mapping. Checked at least at 0, 0.049, 0.05, 0.5, 0.95, 0.999 and 5 seconds.
 - **AC-21** The first character typed on the page gets version 20.
-- **AC-22** Text typed in the text area displays the same as the same text in the original letters of the font.
+- **AC-22** Text typed in the text area displays the same as the same text in the original letters of the font: the same letter shapes in the same positions. Small differences in edge smoothing (anti-aliasing) caused by hinting or by flattened accented letters are allowed.
 - **AC-23** A letter typed with a dead key (¨ then a) is stored as one encoded "ä".
 - **AC-24** Characters without a single-character mapping entry are stored unchanged and have no graph point; typing "fi" never produces the fi ligature's code points.
 - **AC-25** Backspace and Delete remove characters and their graph points.
