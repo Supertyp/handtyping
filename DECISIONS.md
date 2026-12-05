@@ -68,3 +68,23 @@ Implementation decisions that matter: ones that would break a test if changed, s
 - **Context:** Renderers position a TrueType glyph using its stored bounding box together with its left side bearing. Real fonts (e.g. DejaVu Sans Mono Oblique) sometimes store a box that doesn't match the outline, or a side bearing that doesn't equal the box edge. By default fontTools recalculates every box when saving. That moved 328 original glyphs and their copies by a font unit, breaking AC-5 and AC-10 without any visible error.
 - **Decision:** Stored glyph boxes of original glyphs are never recalculated; font-wide totals (head, maxp, hhea) are recalculated explicitly instead. A copy's outline is taken from the original exactly as a renderer draws it, so its side bearing is set equal to its own box edge. If the font has vertical metrics, a copy keeps the original's top position.
 - **Consequences:** Originals render exactly as before, and copies render exactly where their originals do, even in fonts with inconsistent stored data. The output font keeps any such inconsistencies in the original glyphs rather than "fixing" them.
+
+## 13. How the writing page finds its font and mapping
+- **Context:** SPEC Part 2 items 2 and 15: the writing page uses the font and mapping in `test_font/`, and says so clearly if they are missing or unreadable.
+- **Decision:** The folder must contain exactly one `.ttf` and one `.mapping.json`; any other count gives a message saying what's wrong. The font is checked only for a TrueType file signature (fully parsing a 7 MB font on every page load would be slow); the mapping must be valid JSON with a `units` list. The folder is checked on every request, so files can be added or swapped without restarting the server. It can be changed with the `HANDTYPING_WRITE_DIR` environment variable. The font maker moved from `/` to `/maker`; `/` is the landing page.
+- **Consequences:** Swapping in a different font means replacing both files. A font file that has the right signature but is damaged inside isn't caught by the server; the browser would fail to load it and show text in a fallback font.
+
+## 14. Browser tests and the Chromium libraries
+- **Context:** The writing page is tested in a real headless Chromium (Playwright). Chromium needs the NSS libraries, which aren't installed on the development machine, and installing them system-wide needs `sudo`, which isn't available.
+- **Decision:** `scripts/fetch-browser-libs.sh` downloads the Ubuntu packages and unpacks them into `~/.cache/handtyping-browser-libs`, without installing anything; the test setup adds that folder to the library path when it exists. Browser tests fail (rather than skip) when Chromium can't start, so missing coverage is never silent.
+- **Consequences:** A new machine needs `uv run playwright install chromium` and either the script or `sudo apt-get install libnss3 libnspr4` before the full test suite passes.
+
+## 15. What counts as a keystroke for timing
+- **Context:** SPEC Part 2 item 3: the version comes from the time since the previous key that typed or deleted text; cursor movement doesn't count. Paste, drag-and-drop, cut and Enter aren't spelled out.
+- **Decision:** Every action that changes the text counts and restarts the timer: typing, Enter, any kind of delete (including cut), paste and drag-and-drop. Drag-and-drop is treated exactly like paste. Moving the cursor, selecting and clicking don't count. The text area stays disabled until the mapping and font have loaded, so no keystroke is lost or encoded wrongly.
+- **Consequences:** The letter typed right after a paste is timed from the paste. Text dragged in from elsewhere becomes version 1, and encoded text dragged within the page keeps its versions.
+
+## 16. How the graph is drawn
+- **Context:** SPEC Part 2 items 12-14 describe what the graph shows but not its exact geometry. Long texts would squeeze points together.
+- **Decision:** Each point sits in the middle of its 50 ms band (version 1 at 0.025 s, version 20 at 0.975 s). 21 faint lines mark the band edges, with the 0 s, 0.5 s and 1 s lines emphasised and labelled. Points are 10 px apart whatever the text length; when they no longer fit, the graph becomes wider, scrolls sideways and jumps to the newest point after every change. The graph is plain SVG redrawn from the text on every change.
+- **Consequences:** The whole signature is always available by scrolling, at a constant resolution. Very long texts (tens of thousands of letters) would make redrawing slower; not a concern at prototype scale.

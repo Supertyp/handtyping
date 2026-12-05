@@ -38,7 +38,7 @@ def links(html: str) -> list[str]:
 
 
 def test_upload_page_has_form_with_required_rights_box(client):
-    html = client.get("/").get_data(as_text=True)
+    html = client.get("/maker").get_data(as_text=True)
     assert 'action="/upload"' in html
     assert re.search(r'<input[^>]*type="file"[^>]*name="font"[^>]*required', html)
     assert re.search(r'<input[^>]*type="checkbox"[^>]*name="rights"[^>]*required', html)

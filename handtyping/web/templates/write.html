@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>handtyping: write</title>
+<link rel="stylesheet" href="/static/style.css">
+{% if not problem %}
+<style>
+  @font-face { font-family: "HandtypingWriter"; src: url("/write/font") format("truetype"); font-display: block; }
+  #text { font-family: "HandtypingWriter", monospace; }
+</style>
+{% endif %}
+</head>
+<body>
+<main class="wide">
+  <nav class="back"><a href="/">← handtyping</a></nav>
+  <h1>Write</h1>
+  {% if problem %}
+  <p class="error" role="alert">{{ problem }}</p>
+  {% else %}
+  <p class="lead">Each letter is stored as one of 20 versions, chosen by the time since your previous keystroke (50 ms steps). Copy the text to keep its signature; paste it back here to see it again.</p>
+  <textarea id="text" rows="10" spellcheck="false" autocomplete="off" aria-label="Text"></textarea>
+  <figure class="card graph-card">
+    <figcaption>Time since the previous keystroke, per letter (higher is slower)</figcaption>
+    <div id="graph" class="graph"></div>
+  </figure>
+  <script type="module" src="/static/write.js"></script>
+  {% endif %}
+</main>
+</body>
+</html>

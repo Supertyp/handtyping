@@ -1,6 +1,9 @@
 # handtyping
 
-Part 1 prototype: upload a TrueType font and get it back with 20 real copies of every character and ligature at random places in the Unicode Private Use Area (PUA), plus a JSON mapping file that records where each copy is.
+A prototype in two parts:
+
+- **Make a font (Part 1):** upload a TrueType font and get it back with 20 real copies of every character and ligature at random places in the Unicode Private Use Area (PUA), plus a JSON mapping file that records where each copy is.
+- **Write (Part 2):** type in that font. Each letter is stored as one of its 20 copies, chosen by the time since the previous keystroke (50 ms steps), so the text carries a typing signature. A live graph shows it; copying and pasting the text back keeps it.
 
 - What it must do: [SPEC.md](SPEC.md)
 - Implementation decisions: [DECISIONS.md](DECISIONS.md)
@@ -14,13 +17,24 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 uv sync
 ```
 
-## Run the web page
+The full test suite also needs Node.js (for the JavaScript unit tests) and a headless Chromium (for the browser tests):
+
+```bash
+uv run playwright install chromium
+sudo apt-get install libnss3 libnspr4   # or, without sudo: scripts/fetch-browser-libs.sh
+```
+
+## Run the web app
 
 ```bash
 uv run python -m handtyping.web
 ```
 
-Open http://127.0.0.1:5000, choose a `.ttf` file, confirm you have the right to modify it, and download the font and the mapping file. The server listens only on this machine.
+Open http://127.0.0.1:5000 and choose **Make a font** or **Write**. The server listens only on this machine. Stop it with Ctrl+C (Ctrl+Z only pauses it and keeps port 5000 busy).
+
+**Make a font** (`/maker`): choose a `.ttf` file, confirm you have the right to modify it, and download the font and the mapping file.
+
+**Write** (`/write`): uses the one `.ttf` and one `.mapping.json` in `test_font/` (not in git; put a font and mapping from the font maker there). To use another folder, set `HANDTYPING_WRITE_DIR=/path/to/folder`. The files are re-read on every page load.
 
 Results are kept in `storage/<id>/` (output font, mapping, `metadata.json`). To store them somewhere else, set `HANDTYPING_STORAGE=/path/to/folder`. The folder is not in git. The mapping files are the keys to encoded text, so keep this folder private.
 
@@ -30,7 +44,7 @@ Results are kept in `storage/<id>/` (output font, mapping, `metadata.json`). To 
 uv run pytest
 ```
 
-This takes about 20 seconds; most of that is the end-to-end test on a real font (`tests/test_real_font.py`).
+This takes about 45 seconds and runs everything: Python tests, the JavaScript unit tests (`tests/js/`, also runnable alone with `npm test`) and the browser tests. Most of the time goes on the tests with a real font (`tests/test_real_font.py`, `tests/test_write_display.py`).
 
 ## Code layout
 
@@ -43,9 +57,15 @@ This takes about 20 seconds; most of that is the end-to-end test on a real font 
 | `handtyping/mapping.py` | Writes the JSON mapping file |
 | `handtyping/storage.py` | Keeps every result with an ID and timestamp |
 | `handtyping/service.py` | Build, then store |
-| `handtyping/web/` | Flask web page |
+| `handtyping/web/__init__.py` | Flask app: landing page, font maker, writing page |
+| `handtyping/web/static/encoder.js` | Typing signature: time → version, encoding typed and pasted text, reading versions back |
+| `handtyping/web/static/write.js` | Writing page: keystrokes, accents, paste, copy |
+| `handtyping/web/static/graph.js` | The signature graph (SVG) |
 | `tests/fonts.py` | Builds the small test fonts in code |
 | `tests/data/` | A real font (DejaVu Sans Mono Oblique, Bitstream Vera licence) for end-to-end tests |
+| `tests/js/` | JavaScript unit tests (Node's built-in test runner) |
+| `tests/test_write_*.py` | Writing page tests: routes, browser behaviour, graph, display |
+| `scripts/fetch-browser-libs.sh` | Gets Chromium's libraries without sudo |
 
 ## Acceptance criteria and their tests
 
@@ -68,3 +88,15 @@ This takes about 20 seconds; most of that is the end-to-end test on a real font 
 | AC-15 too-large font rejected, nothing stored | `test_placement.py::test_too_many_glyphs_rejected`, `::test_pua_exhausted_rejected`, `test_validation.py::test_oversized_font_rejected`, `test_real_font.py::test_too_large_real_font_is_rejected` |
 | AC-16 output valid | `test_build.py::test_output_passes_fonttools_and_ots`, `test_real_font.py::test_output_is_valid_and_renamed` |
 | AC-17 renamed with suffix | `test_build.py::test_output_font_is_renamed`, `test_real_font.py::test_output_is_valid_and_renamed` |
+| AC-18 landing page links to maker and writer | `test_write_routes.py::test_landing_page_links_to_maker_and_writer`, `::test_maker_page_has_upload_form`, `test_web.py` (all, maker at `/maker`) |
+| AC-19 text area uses the font from `test_font/` | `test_write_routes.py::test_writing_page_has_text_area_in_the_ht_font`, `::test_font_is_served`, `test_write_display.py::test_text_area_uses_the_ht_font` |
+| AC-20 version from the gap since the previous keystroke | `tests/js/encoder.test.js` ("time bands of 50 ms…"), `test_write_browser.py::test_typed_letters_get_version_from_gap`, `::test_backspace_and_delete_remove_characters`, `::test_cursor_keys_do_not_reset_the_timer` |
+| AC-21 first character is version 20 | `tests/js/encoder.test.js` ("first keystroke…"), `test_write_browser.py::test_typed_letters_get_version_from_gap` |
+| AC-22 typed text looks like plain text | `test_write_display.py::test_typed_text_looks_like_plain_text`, `::test_comparison_catches_a_wrong_letter` |
+| AC-23 dead-key accent stored as one encoded letter | `test_write_browser.py::test_dead_key_accent_becomes_one_encoded_letter`, `::test_decomposed_accent_from_input_becomes_one_encoded_letter` |
+| AC-24 unmapped characters unchanged, no ligatures | `tests/js/encoder.test.js` ("unmapped characters…"), `test_write_browser.py::test_unmapped_characters_unchanged_and_no_ligatures` |
+| AC-25 Backspace/Delete remove characters and points | `test_write_browser.py::test_backspace_and_delete_remove_characters`, `test_write_graph.py::test_deleting_removes_points` |
+| AC-26 pasted outside text is a flat line of version 1 | `tests/js/encoder.test.js` ("pasted plain text…"), `test_write_browser.py::test_pasting_outside_text_gives_version_1`, `test_write_graph.py::test_pasted_outside_text_is_a_flat_line_at_the_bottom` |
+| AC-27 copy and paste keeps the signature | `tests/js/encoder.test.js` ("pasted encoded text…"), `test_write_browser.py::test_copy_and_paste_keeps_the_signature`, `test_write_graph.py::test_pasted_signature_matches_the_original` |
+| AC-28 graph: points in order, slower is higher, bands, live | `tests/js/graph.test.js` (all), `test_write_graph.py::test_graph_follows_typing`, `::test_slower_is_higher`, `::test_graph_shows_the_twenty_bands` |
+| AC-29 missing files give a clear message | `test_write_routes.py::test_missing_folder_shows_message`, `::test_missing_mapping_shows_message`, `::test_unreadable_mapping_shows_message`, `::test_unreadable_font_shows_message`, `::test_two_fonts_show_message` |
