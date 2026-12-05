@@ -1,12 +1,22 @@
 """Shared fixtures."""
 
+import os
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 
 from handtyping.build import build_font
 from handtyping.mapping import mapping_json
 from tests import fonts
+
+# Headless Chromium needs NSS libraries. Without sudo they can be unpacked into
+# the user's cache by scripts/fetch-browser-libs.sh; point the browser at them.
+_BROWSER_LIBS = Path.home() / ".cache/handtyping-browser-libs/root/usr/lib/x86_64-linux-gnu"
+if _BROWSER_LIBS.is_dir():
+    os.environ["LD_LIBRARY_PATH"] = os.pathsep.join(
+        p for p in (str(_BROWSER_LIBS), os.environ.get("LD_LIBRARY_PATH", "")) if p
+    )
 
 
 def make_write_dir(path):
@@ -23,3 +33,39 @@ def make_write_dir(path):
 @pytest.fixture(scope="session")
 def write_dir(tmp_path_factory):
     return make_write_dir(tmp_path_factory.mktemp("write") / "test_font")
+
+
+@pytest.fixture(scope="session")
+def live_server(write_dir, tmp_path_factory):
+    """The real app, served on a free local port in a background thread."""
+    import threading
+
+    from werkzeug.serving import make_server
+
+    from handtyping.web import create_app
+
+    app = create_app(storage_root=tmp_path_factory.mktemp("storage"), write_dir=write_dir)
+    server = make_server("127.0.0.1", 0, app, threaded=True)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+
+
+@pytest.fixture(scope="session")
+def decode(write_dir):
+    """Turn text-area text into [(character, version)] for encoded characters."""
+    import json
+
+    doc = json.loads((write_dir / "TestfontHT-Regular.mapping.json").read_text(encoding="utf-8"))
+    reverse = {}
+    for unit in doc["units"]:
+        if len(unit["text"]) == 1:
+            for i, cp in enumerate(unit["codepoints"]):
+                reverse[chr(int(cp[2:], 16))] = (unit["text"], i + 1)
+
+    def _decode(text):
+        return [reverse[ch] for ch in text if ch in reverse]
+
+    _decode.reverse = reverse
+    return _decode

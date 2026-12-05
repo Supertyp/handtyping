@@ -73,3 +73,13 @@ Implementation decisions that matter: ones that would break a test if changed, s
 - **Context:** SPEC Part 2 items 2 and 15: the writing page uses the font and mapping in `test_font/`, and says so clearly if they are missing or unreadable.
 - **Decision:** The folder must contain exactly one `.ttf` and one `.mapping.json`; any other count gives a message saying what's wrong. The font is checked only for a TrueType file signature (fully parsing a 7 MB font on every page load would be slow); the mapping must be valid JSON with a `units` list. The folder is checked on every request, so files can be added or swapped without restarting the server. It can be changed with the `HANDTYPING_WRITE_DIR` environment variable. The font maker moved from `/` to `/maker`; `/` is the landing page.
 - **Consequences:** Swapping in a different font means replacing both files. A font file that has the right signature but is damaged inside isn't caught by the server; the browser would fail to load it and show text in a fallback font.
+
+## 14. Browser tests and the Chromium libraries
+- **Context:** The writing page is tested in a real headless Chromium (Playwright). Chromium needs the NSS libraries, which aren't installed on the development machine, and installing them system-wide needs `sudo`, which isn't available.
+- **Decision:** `scripts/fetch-browser-libs.sh` downloads the Ubuntu packages and unpacks them into `~/.cache/handtyping-browser-libs`, without installing anything; the test setup adds that folder to the library path when it exists. Browser tests fail (rather than skip) when Chromium can't start, so missing coverage is never silent.
+- **Consequences:** A new machine needs `uv run playwright install chromium` and either the script or `sudo apt-get install libnss3 libnspr4` before the full test suite passes.
+
+## 15. What counts as a keystroke for timing
+- **Context:** SPEC Part 2 item 3: the version comes from the time since the previous key that typed or deleted text; cursor movement doesn't count. Paste, drag-and-drop, cut and Enter aren't spelled out.
+- **Decision:** Every action that changes the text counts and restarts the timer: typing, Enter, any kind of delete (including cut), paste and drag-and-drop. Drag-and-drop is treated exactly like paste. Moving the cursor, selecting and clicking don't count. The text area stays disabled until the mapping and font have loaded, so no keystroke is lost or encoded wrongly.
+- **Consequences:** The letter typed right after a paste is timed from the paste. Text dragged in from elsewhere becomes version 1, and encoded text dragged within the page keeps its versions.
