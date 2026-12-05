@@ -83,3 +83,8 @@ Implementation decisions that matter: ones that would break a test if changed, s
 - **Context:** SPEC Part 2 item 3: the version comes from the time since the previous key that typed or deleted text; cursor movement doesn't count. Paste, drag-and-drop, cut and Enter aren't spelled out.
 - **Decision:** Every action that changes the text counts and restarts the timer: typing, Enter, any kind of delete (including cut), paste and drag-and-drop. Drag-and-drop is treated exactly like paste. Moving the cursor, selecting and clicking don't count. The text area stays disabled until the mapping and font have loaded, so no keystroke is lost or encoded wrongly.
 - **Consequences:** The letter typed right after a paste is timed from the paste. Text dragged in from elsewhere becomes version 1, and encoded text dragged within the page keeps its versions.
+
+## 16. How the graph is drawn
+- **Context:** SPEC Part 2 items 12-14 describe what the graph shows but not its exact geometry. Long texts would squeeze points together.
+- **Decision:** Each point sits in the middle of its 50 ms band (version 1 at 0.025 s, version 20 at 0.975 s). 21 faint lines mark the band edges, with the 0 s, 0.5 s and 1 s lines emphasised and labelled. Points are 10 px apart whatever the text length; when they no longer fit, the graph becomes wider, scrolls sideways and jumps to the newest point after every change. The graph is plain SVG redrawn from the text on every change.
+- **Consequences:** The whole signature is always available by scrolling, at a constant resolution. Very long texts (tens of thousands of letters) would make redrawing slower; not a concern at prototype scale.

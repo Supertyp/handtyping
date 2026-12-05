@@ -5,8 +5,10 @@
 // Cursor movement doesn't count. Deleting is left to the browser.
 
 import { buildIndex, encodeTyped, encodePasted, signature } from "./encoder.js";
+import { drawGraph } from "./graph.js";
 
 const textArea = document.getElementById("text");
+const graph = document.getElementById("graph");
 const listeners = [];
 let index = null;
 let lastKeystroke = null; // performance.now() of the previous text-changing keystroke
@@ -90,6 +92,8 @@ textArea.addEventListener("drop", (event) => {
   textArea.focus();
   pasted(event.dataTransfer.getData("text/plain"));
 });
+
+onSignature((versions) => drawGraph(graph, versions));
 
 async function start() {
   textArea.disabled = true;

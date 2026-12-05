@@ -30,3 +30,9 @@ main.wide { max-width: 56rem; }
 .graph-card { margin-left: 0; margin-right: 0; }
 .graph-card figcaption { color: var(--muted); font-size: .9rem; margin-bottom: .5rem; }
 .graph { overflow-x: auto; }
+.graph svg { display: block; }
+.graph .band { stroke: var(--line); stroke-width: 1; }
+.graph .band[data-major] { stroke: var(--muted); stroke-opacity: .5; }
+.graph .axis { fill: var(--muted); font-size: 11px; }
+.graph .curve { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.graph .point { fill: var(--accent); }
