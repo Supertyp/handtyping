@@ -4,7 +4,8 @@
 
 import { VERSIONS } from "./encoder.js";
 
-export const MAX_LETTERS = 24;
+// At most 24 letters plus the points before and after the word.
+export const MAX_POINTS = 26;
 export const TILE = { bandHeight: 5, spacing: 16, top: 8, bottom: 18, left: 10, right: 10, minWidth: 160 };
 
 const plotHeight = TILE.bandHeight * VERSIONS;
@@ -21,7 +22,7 @@ const polyline = (cls, values) =>
 
 /** HTML for one tile: {word, count, curves, average, letters}. */
 export function tileHtml(tile) {
-  const n = Math.min(MAX_LETTERS, Math.max(tile.average.length, tile.letters.length));
+  const n = Math.min(MAX_POINTS, Math.max(tile.average.length, tile.letters.length));
   const width = Math.max(TILE.minWidth, TILE.left + n * TILE.spacing + TILE.right);
   const parts = [];
   for (let k = 0; k <= VERSIONS; k++) {

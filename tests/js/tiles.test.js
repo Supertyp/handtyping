@@ -1,7 +1,7 @@
 // Word tiles, step 3: drawing a tile (AC-32).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tileHtml, TILE, MAX_LETTERS } from "../../handtyping/web/static/tiles.js";
+import { tileHtml, TILE, MAX_POINTS } from "../../handtyping/web/static/tiles.js";
 import { graphSvg, GRAPH } from "../../handtyping/web/static/graph.js";
 
 const TILE_DATA = { word: "the", count: 2, curves: [[20, 3, 7], [2, 4, 6]], average: [11, 3.5, 6.5], letters: ["t", "h", "e"] };
@@ -50,10 +50,21 @@ test("words are escaped for HTML", () => {
   assert.ok(html.includes("a&lt;b"));
 });
 
-test("very long words show their first letters only", () => {
-  const n = MAX_LETTERS + 6;
-  const tile = { word: "a".repeat(n), count: 1, curves: [Array(n).fill(3)], average: Array(n).fill(3), letters: Array(n).fill("a") };
+test("outer points have blank labels and their own x positions (AC-35)", () => {
+  const tile = { word: "it", count: 1, curves: [[4, 2, 3, 9]], average: [4, 2, 3, 9], letters: ["", "i", "t", ""] };
   const html = tileHtml(tile);
-  assert.equal(polylines(html, "occurrence")[0].length, MAX_LETTERS);
-  assert.equal(MAX_LETTERS, 24);
+  const letters = [...html.matchAll(/<text class="tile-letter"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  assert.deepEqual(letters, ["", "i", "t", ""]);
+  const [curve] = polylines(html, "occurrence");
+  assert.equal(curve.length, 4);
+  assert.equal(new Set(curve.map(([x]) => x)).size, 4);
+});
+
+test("very long words are cut to 26 points (24 letters plus the outer points)", () => {
+  const n = 30;
+  const letters = ["", ...Array(n).fill("a"), ""];
+  const tile = { word: "a".repeat(n), count: 1, curves: [Array(n + 2).fill(3)], average: Array(n + 2).fill(3), letters };
+  const html = tileHtml(tile);
+  assert.equal(MAX_POINTS, 26);
+  assert.equal(polylines(html, "occurrence")[0].length, MAX_POINTS);
 });
