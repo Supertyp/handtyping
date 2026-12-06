@@ -93,3 +93,8 @@ Implementation decisions that matter: ones that would break a test if changed, s
 - **Context:** SPEC Part 2 items 16-21 define words and tiles; some details are open.
 - **Decision:** "Letter" means any Unicode letter. Both ' and ’ count as apostrophes. An apostrophe at the very end of the text keeps the word before it unfinished, because a letter may still follow ("don'" becomes "don't"). Lower case uses the browser's standard, language-independent lower-casing. If occurrences of one word differ in length (only possible with rare capitals that lower-case to two characters), each position is averaged over the occurrences that have it. Tiles are at least 160 px wide, 5 px per band, and show at most the first 24 characters of a word. The curves use the same relative scale as the main graph, and thin curves are semi-transparent so overlaps show as darker lines.
 - **Consequences:** Tiles for words like "don't" don't flicker while typing. A word written in a different script (e.g. Greek) is a word too if the font encodes its letters.
+
+## 18. Tile point limit includes the outer points
+- **Context:** Decision 17 limited tiles to the first 24 characters of a word. Since each curve now also has a point before and after the word (SPEC Part 2 item 18), the limit had to say whether it counts those.
+- **Decision:** Tiles show at most 26 points: the point before, up to 24 letters, and the point after. For longer words the curve is cut after the 25th point, so the point after the word isn't shown.
+- **Consequences:** Words of up to 24 letters show completely; very long words lose their last letters and the point after them on the tile (the main graph still shows everything).

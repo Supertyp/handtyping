@@ -3,7 +3,7 @@
 A prototype in two parts:
 
 - **Make a font (Part 1):** upload a TrueType font and get it back with 20 real copies of every character and ligature at random places in the Unicode Private Use Area (PUA), plus a JSON mapping file that records where each copy is.
-- **Write (Part 2):** type in that font. Each letter is stored as one of its 20 copies, chosen by the time since the previous keystroke (50 ms steps), so the text carries a typing signature. A live graph shows it, and a tile per word overlays every occurrence of that word with its average, showing how you typically type it. Copying and pasting the text back keeps the signature.
+- **Write (Part 2):** type in that font. Each letter is stored as one of its 20 copies, chosen by the time since the previous keystroke (50 ms steps), so the text carries a typing signature. A live graph shows it, and a tile per word overlays every occurrence of that word, including the keystrokes just before and after it, with its average, showing how you typically type it. Copying and pasting the text back keeps the signature.
 
 - What it must do: [SPEC.md](SPEC.md)
 - Implementation decisions: [DECISIONS.md](DECISIONS.md)
@@ -107,3 +107,4 @@ This takes about 45 seconds and runs everything: Python tests, the JavaScript un
 | AC-32 a curve per occurrence plus the average | `tests/js/words.test.js` ("tiles: one per word…"), `tests/js/tiles.test.js` (all), `test_write_tiles.py::test_repeated_word_gives_one_tile_with_a_curve_per_occurrence` |
 | AC-33 tiles ordered by count, ties by first appearance | `tests/js/words.test.js` ("tiles are ordered by count…"), `test_write_tiles.py::test_tiles_ordered_by_count_then_first_appearance` |
 | AC-34 tiles update after typing, deleting and pasting | `test_write_tiles.py::test_deleting_updates_and_removes_tiles`, `::test_pasted_outside_text_adds_flat_curves`, `::test_pasted_encoded_text_adds_matching_curves` |
+| AC-35 outer points: "it" has 4, blank labels, version 1 without a neighbour | `tests/js/words.test.js` ("\"it\" has 4 points…", "punctuation neighbours…", "no encoded neighbour…"), `tests/js/tiles.test.js` ("outer points have blank labels…"), `test_write_tiles.py::test_word_before_a_new_line_ends_with_version_1`, `::test_outer_points_have_blank_labels` |
