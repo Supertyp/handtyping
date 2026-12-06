@@ -155,7 +155,7 @@ Let people write text whose underlying characters record how fast each letter wa
 - **AC-31** The unfinished word at the end of the text has no tile; typing a space or punctuation after it adds it.
 - **AC-32** A word occurring *n* times has *n* thin curves and one bold average curve; each thin curve's points are the versions of the character before the occurrence, its characters and the character after it, and the bold curve's points are their averages.
 - **AC-33** Tiles are ordered by number of occurrences, most first, ties in order of first appearance.
-- **AC-34** Tiles update after typing, deleting and pasting: deleting a word removes its curve (and the tile when it was the last occurrence); pasted outside text adds flat version-1 curves; pasted encoded text adds curves matching the original ones.
+- **AC-34** Tiles update after typing, deleting and pasting: deleting a word removes its curve (and the tile when it was the last occurrence); pasted outside text adds flat version-1 curves; pasted encoded text adds curves whose letter points match the original ones, and whose outer points match too when the neighbouring keystrokes were copied with it.
 - **AC-35** "it" has 4 points and "tree" 6; the outer points are labelled as a space even when the neighbouring character is punctuation; a word at the very start of the text, or next to a character that isn't encoded, has version 1 as its point on that side.
 
 ## Non-goals
