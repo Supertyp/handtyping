@@ -1,4 +1,7 @@
-"""Word tiles, step 4: tiles on the writing page (AC-30 to AC-34).
+"""Word tiles on the writing page (AC-30 to AC-35).
+
+Each curve is [before, ...letters, after]: the keystrokes around the word,
+version 1 where there is no encoded neighbour.
 
 The small test font has the letters a, f, i, l, ä, ß, so the words here are
 built from those ("fall", "ill", "fill").
@@ -60,8 +63,22 @@ def test_repeated_word_gives_one_tile_with_a_curve_per_occurrence(writer):
     type_word(writer, "fall", 300)
     [(word, count, curves, average)] = tiles(writer)
     assert (word, count) == ("fall", 2)
-    assert curves == [[20, 3, 3, 3], [7, 7, 7, 7]]
-    assert average == [13.5, 5, 5, 5]
+    # start of text -> 1 | f a l l | space; the space between the words counts for both
+    assert curves == [[1, 20, 3, 3, 3, 3], [3, 7, 7, 7, 7, 7]]
+    assert average == [2, 13.5, 5, 5, 5, 5]
+
+
+def test_word_before_a_new_line_ends_with_version_1(writer):
+    """AC-35: a new line isn't encoded, so the point after the word is version 1."""
+    type_with_gaps(writer, [(None, "Space"), (400, "i"), (400, "l"), (400, "l"), (400, "Enter")])
+    assert tiles(writer)[0][2] == [[20, 9, 9, 9, 1]]
+
+
+def test_outer_points_have_blank_labels(writer):
+    """AC-35."""
+    type_word(writer, "ill", 100)
+    labels = writer.eval_on_selector_all("#tiles .tile .tile-letter", "els => els.map(e => e.textContent)")
+    assert labels == ["", "i", "l", "l", ""]
 
 
 def test_words_with_accented_letters_get_tiles(writer):
@@ -99,8 +116,8 @@ def test_pasted_outside_text_adds_flat_curves(writer):
     """AC-34."""
     paste(writer, "fall ill ")
     assert tiles(writer) == [
-        ("fall", 1, [[1, 1, 1, 1]], [1, 1, 1, 1]),
-        ("ill", 1, [[1, 1, 1]], [1, 1, 1]),
+        ("fall", 1, [[1, 1, 1, 1, 1, 1]], [1, 1, 1, 1, 1, 1]),
+        ("ill", 1, [[1, 1, 1, 1, 1]], [1, 1, 1, 1, 1]),
     ]
 
 
@@ -112,8 +129,13 @@ def test_pasted_encoded_text_adds_matching_curves(writer):
     writer.keyboard.press("Control+c")
     writer.keyboard.press("End")
     writer.keyboard.press("Control+v")
-    [(word, count, curves, _)] = tiles(writer)
-    assert (word, count, curves) == ("fill", 2, [original, original])
+    [(word, count, [first, pasted], _)] = tiles(writer)
+    assert (word, count) == ("fill", 2)
+    assert first == original
+    # Letters and the copied space after the word match the original. The point
+    # before comes from the new position (the space typed before the paste).
+    assert pasted[1:] == original[1:]
+    assert pasted[0] == original[-1]
 
 
 def test_tiles_ordered_by_count_then_first_appearance(writer):
