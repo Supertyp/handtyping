@@ -132,8 +132,8 @@ Let people write text whose underlying characters record how fast each letter wa
 
 16. Below the graph, the page shows one tile for each distinct word in the text. A word is a run of letters (including accented letters and ß); an apostrophe between two letters belongs to the word; anything else (spaces, punctuation, digits, new lines) separates words. Words that differ only in capitals ("The", "the") share one tile.
 17. A word counts once it is finished, that is, once a character that isn't part of a word follows it. The word being typed at the end of the text has no tile yet.
-18. Each tile shows the word (in lower case), how often it occurs, and a small graph with the same vertical axis and 20 bands as the main graph and one point per character of the word.
-19. Each occurrence of the word draws a thin curve of its characters' versions. A bold curve on top shows the average version of each character across all occurrences, so the typical way the word is typed stands out.
+18. Each tile shows the word (in lower case), how often it occurs, and a small graph with the same vertical axis and 20 bands as the main graph, with one point for the keystroke just before the word, one point per character of the word, and one point for the keystroke just after it: " the " has five points. The two outer points are always labelled as a space, whatever character was actually typed there (space, punctuation, new line, …).
+19. Each occurrence of the word draws a thin curve of the versions of the character before it, its own characters and the character after it. A bold curve on top shows the average version of each point across all occurrences, so the typical way the word is typed stands out. If an occurrence has no encoded character before or after it (at the very start of the text, or next to a new line or another character the font doesn't encode), that point counts as a gap of 0 seconds, that is, version 1.
 20. Tiles are ordered by how often the word occurs, most frequent first; words that occur equally often keep the order in which they first appear.
 21. The tiles are built from the text currently in the text area and update whenever it changes, like the graph. Pasted outside text therefore adds flat version-1 curves and pasted encoded text adds its own curves. Words containing a character that isn't encoded get no tile.
 
@@ -153,9 +153,10 @@ Let people write text whose underlying characters record how fast each letter wa
 - **AC-29** If the `test_font/` files are missing, the writing page shows a clear message.
 - **AC-30** There is one tile per distinct finished word: "The the, the." gives one tile "the" with 3 occurrences; "don't" and "grüße" are single words; "a1b" is two words.
 - **AC-31** The unfinished word at the end of the text has no tile; typing a space or punctuation after it adds it.
-- **AC-32** A word occurring *n* times has *n* thin curves and one bold average curve; each thin curve's points are that occurrence's versions, and the bold curve's points are their averages.
+- **AC-32** A word occurring *n* times has *n* thin curves and one bold average curve; each thin curve's points are the versions of the character before the occurrence, its characters and the character after it, and the bold curve's points are their averages.
 - **AC-33** Tiles are ordered by number of occurrences, most first, ties in order of first appearance.
 - **AC-34** Tiles update after typing, deleting and pasting: deleting a word removes its curve (and the tile when it was the last occurrence); pasted outside text adds flat version-1 curves; pasted encoded text adds curves matching the original ones.
+- **AC-35** "it" has 4 points and "tree" 6; the outer points are labelled as a space even when the neighbouring character is punctuation; a word at the very start of the text, or next to a character that isn't encoded, has version 1 as its point on that side.
 
 ## Non-goals
 
